@@ -141,7 +141,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Lab 2 — Docker Registry & VM Deployment"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### Lab 2 - Docker Registry and VM Deployment"
           if (Test-Path report-lab2.json) {
             $r = Get-Content report-lab2.json -Raw | ConvertFrom-Json
             $passed = @($r.tests | Where-Object { $_.status -eq 'PASS' }).Count
@@ -270,14 +270,15 @@ jobs:
         run: |
           docker build -t localhost:5000/ssed-frontend:${IMAGE_TAG} ./frontend
           docker build -t localhost:5000/ssed-backend:${IMAGE_TAG} ./backend
-          docker pull postgres:16-alpine
-          docker pull redis:7-alpine
-          kind load docker-image \
+          docker pull --platform linux/amd64 postgres:16-alpine
+          docker pull --platform linux/amd64 redis:7-alpine
+          docker save --platform linux/amd64 -o /tmp/k8s-images.tar \
             localhost:5000/ssed-frontend:${IMAGE_TAG} \
             localhost:5000/ssed-backend:${IMAGE_TAG} \
             postgres:16-alpine \
-            redis:7-alpine \
-            --name ssed-k8s
+            redis:7-alpine
+          "$HOME/.local/bin/kind" load image-archive /tmp/k8s-images.tar --name ssed-k8s
+          rm -f /tmp/k8s-images.tar
 
       - name: Deploy Kubernetes manifests and wait for rollout
         shell: bash
